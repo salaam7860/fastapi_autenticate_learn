@@ -103,6 +103,18 @@ def create_password_verification_token(user_id: int):
     }
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
+def revoke_refresh_token(session: Session, token: str):
+    token = select(RefreshToken).where(RefreshToken.token == token)
+    db_token = session.exec(token).first()
+    if db_token:
+        db_token.revoked = True
+        session.commit()
+
+
+
+
+
+
 
     
 

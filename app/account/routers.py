@@ -6,8 +6,8 @@ from fastapi.security import OAuth2PasswordRequestForm
 from app.account.models import UserCreate, UserOut
 from app.account.services import change_password, create_user_account, process_email_verification, process_password_reset, reset_password_with_token, user_authentication, verify_email_token
 from app.db.config import SessionDep
-from app.account.auth import create_tokens, verify_refresh_token
-from app.account.dependencies import get_current_user
+from app.account.auth import create_tokens, revoke_refresh_token, verify_refresh_token
+from app.account.dependencies import get_current_user, require_admin
 
 
 router = APIRouter(prefix="/account", tags=["User Account"])
@@ -68,3 +68,21 @@ def reset_password(session: SessionDep, email: str):
 @router.post("/forget-password-reset")  
 def forget_password_reset(session: SessionDep, token: str, new_password: str):
     return reset_password_with_token(session, token, new_password)
+
+
+@router.get("/admin")
+def admin(user = Depends(require_admin)):
+    return {"message": f"Welcome Admin {user.name}"}
+
+@router.post("/logout")
+def logout(session: SessionDep, request: Request):
+    token = request.cookies.get("refresh_token")
+    if not token:
+        raise HTTPException(status_code=400, detail="user not found")
+    if token:
+        revoke_refresh_token(session, token)
+    response = JSONResponse(content={"detail": "Logged Out"})
+    response.delete_cookie("refresh_token")
+    return response
+
+
